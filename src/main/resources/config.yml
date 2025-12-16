@@ -1,0 +1,34 @@
+# YadroCore Plugin Configuration
+
+# Core settings
+core:
+  # Radius of the octahedron (diamond shape), diameter = radius * 2 + 1
+  radius: 3
+
+  # Materials for different parts of the core
+  materials:
+    # Center block (0,0,0)
+    center: WAXED_COPPER_BLOCK
+    # Vertices (tips of the octahedron)
+    vertices: WAXED_COPPER_BLOCK
+    # Inner ring on y=0 plane
+    inner_ring: WAXED_COPPER_BLOCK
+    # Default material for other blocks
+    default: SEA_LANTERN
+
+  # Brightness settings for BlockDisplay entities
+  brightness:
+    # Block light level (0-15)
+    block: 15
+    # Sky light level (0-15)
+    sky: 0
+
+# Entity settings
+entity:
+  # Scoreboard tag for identifying core parts
+  tag: "yadro"
+
+# Movement settings
+movement:
+  # Default speed if not specified (blocks per tick)
+  default_speed: 0.5

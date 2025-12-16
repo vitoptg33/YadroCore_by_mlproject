@@ -1,0 +1,13 @@
+name: YadroCore
+version: 1.0
+main: com.example.yadro.YadroPlugin
+api-version: 1.21
+commands:
+  yadro:
+    description: Управление ядром
+    usage: /yadro <create|delete|move>
+    permission: yadro.admin
+permissions:
+  yadro.admin:
+    description: Позволяет управлять ядром
+    default: op
