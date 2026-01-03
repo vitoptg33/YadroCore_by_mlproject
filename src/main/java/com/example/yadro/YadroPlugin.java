@@ -81,6 +81,9 @@ public class YadroPlugin extends JavaPlugin implements CommandExecutor, TabCompl
             case "move":
                 handleMove(sender, args);
                 break;
+            case "spawn":
+                handleSpawn(sender, args);
+                break;
             default:
                 // Если команда неверная, ничего не пишем в чат, как просили
                 break;
@@ -94,14 +97,18 @@ public class YadroPlugin extends JavaPlugin implements CommandExecutor, TabCompl
         if (!(sender instanceof Player)) return;
         Player player = (Player) sender;
         Location center = player.getLocation();
-        
+
         // Выравниваем центр по сетке блоков, чтобы было ровно
         center.setX(Math.floor(center.getX()) + 0.5);
         center.setY(Math.floor(center.getY()) + 0.5);
         center.setZ(Math.floor(center.getZ()) + 0.5);
-        
+
+        createCoreAt(center);
+    }
+
+    private void createCoreAt(Location center) {
         // Сначала удаляем старые ядра
-        deleteOldCores(player.getWorld());
+        deleteOldCores(center.getWorld());
 
         for (int x = -this.radius; x <= this.radius; x++) {
             for (int y = -this.radius; y <= this.radius; y++) {
@@ -124,6 +131,30 @@ public class YadroPlugin extends JavaPlugin implements CommandExecutor, TabCompl
         // Никаких сообщений в чат ("Успешно" и т.д.) — полная тишина.
     }
 
+    // --- ЛОГИКА СПАВНА ПО КООРДИНАТАМ (SPAWN) ---
+    private void handleSpawn(CommandSender sender, String[] args) {
+        if (args.length < 4) return;
+
+        try {
+            int x = Integer.parseInt(args[1]);
+            int y = Integer.parseInt(args[2]);
+            int z = Integer.parseInt(args[3]);
+
+            World world;
+            if (sender instanceof Player) {
+                world = ((Player) sender).getWorld();
+            } else {
+                world = getServer().getWorlds().get(0); // default world
+            }
+
+            Location center = new Location(world, x + 0.5, y + 0.5, z + 0.5);
+            createCoreAt(center);
+
+        } catch (NumberFormatException e) {
+            // Ошибка формата цифр - молчим
+        }
+    }
+
     // --- ЛОГИКА УДАЛЕНИЯ (DELETE) ---
     private void handleDelete(CommandSender sender) {
         if (sender instanceof Player) {
@@ -138,11 +169,8 @@ public class YadroPlugin extends JavaPlugin implements CommandExecutor, TabCompl
 
     // --- ЛОГИКА ПЕРЕМЕЩЕНИЯ (MOVE) ---
     private void handleMove(CommandSender sender, String[] args) {
-        // Ожидаем: /yadro move x y z speed
-        // Всего аргументов должно быть 5 (move + 3 коорд КУДА + скорость)
-
-        if (!(sender instanceof Player)) return;
-        Player player = (Player) sender;
+        // Ожидаем: /yadro move x y z speed [world]
+        // Для консоли world обязателен
 
         if (args.length < 5) return;
 
@@ -153,9 +181,22 @@ public class YadroPlugin extends JavaPlugin implements CommandExecutor, TabCompl
 
             double speed = args.length >= 5 ? Double.parseDouble(args[4]) : defaultSpeed; // Блоков за тик
 
-            Location toLoc = new Location(player.getWorld(), toX, toY, toZ);
+            World world;
+            if (sender instanceof Player) {
+                world = ((Player) sender).getWorld();
+            } else {
+                if (args.length >= 6) {
+                    String worldName = args[5];
+                    world = getServer().getWorld(worldName);
+                    if (world == null) return;
+                } else {
+                    world = getServer().getWorlds().get(0); // default world
+                }
+            }
 
-            moveCore(player, toLoc, speed);
+            Location toLoc = new Location(world, toX, toY, toZ);
+
+            moveCore(world, toLoc, speed);
 
         } catch (NumberFormatException e) {
             // Ошибка формата цифр - молчим или логируем в консоль
@@ -213,8 +254,7 @@ public class YadroPlugin extends JavaPlugin implements CommandExecutor, TabCompl
         bd.teleport(loc);
     }
 
-    private void moveCore(Player player, Location toCenter, double speed) {
-        World world = player.getWorld();
+    private void moveCore(World world, Location toCenter, double speed) {
         // Собираем все части ядра в мире
         List<BlockDisplay> coreParts = new ArrayList<>();
 
@@ -278,7 +318,8 @@ public class YadroPlugin extends JavaPlugin implements CommandExecutor, TabCompl
             completions.add("create");
             completions.add("delete");
             completions.add("move");
-        } 
+            completions.add("spawn");
+        }
         else if (args.length > 1 && args[0].equalsIgnoreCase("move")) {
             if (!(sender instanceof Player)) return completions;
             Player p = (Player) sender;
